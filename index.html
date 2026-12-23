@@ -69,7 +69,29 @@ main:has(form) .primary{margin:0 0 8px}
 .scene .person{display:grid;align-items:end}
 .scene .person svg,#look .scene .person svg{height:auto;max-height:100%}
 .party{top:72px}
-</style><main></main><script>
+header .version{display:block;font:800 11px/1.3 system-ui;letter-spacing:.3px;margin-top:3px;color:#595674}
+.gear{padding:0;width:40px;height:40px;line-height:1;font-size:23px;border-radius:14px}
+header .gear{flex-shrink:0}
+header .settingsLabel{width:auto;padding:0 12px;font-size:15px}
+dialog{background:#fffaf0;color:inherit;width:min(92vw,390px);border:2px solid;border-radius:23px;padding:20px;box-shadow:0 5px #242342}
+dialog::backdrop{background:#24234288}
+dialog label{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #d5cfcc;padding:12px 0}
+dialog input{width:24px;height:24px;accent-color:#6941dd;margin:0}
+dialog h2{margin:0;font-size:21px}
+dialog .row button{flex:none}
+dialog #hint{font-size:15px;margin:6px 0 16px}
+dialog #hint:empty{margin:4px}
+dialog button:disabled{background:#72edd1;color:#242342}
+@media(max-width:360px){header .pill{font-size:13px;padding:4px 5px}header b{font-size:16px}}
+</style><main></main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<div class="row"><h2 id="settingsTitle">Einstellungen</h2><button class="gear" aria-label="Schließen" onclick="modal.close()">×</button></div>
+<button class="primary" id="installApp">App installieren</button>
+<p role="status" id="hint"></p>
+<label>Tastenvibration<input type="checkbox" id="buzz" onchange="db.buzz=this.checked;save()"></label>
+<label>Konfetti<input type="checkbox" id="confetti" onchange="db.confetti=this.checked;save()"></label>
+<small id="build"></small>
+</dialog><script>
 const $=s=>document.querySelector(s),root=$('main'),key='gangsta-professor-1',coin='<span class="coin">G</span>'
 const cast=[['Otto','#ffbb89','#fff','#7754d9'],['Ada','#a55e42','#432c43','#ff805e'],['Piet','#d88d58','#583742','#35bbba'],['Lilli','#ffd1ae','#f37837','#df64aa']]
 const goods=[
@@ -115,11 +137,45 @@ function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('Sp
 const safe=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 function day(){let a=new Date;return Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())/86400000}
 function streak(){return day()-P.last>1?0:P.streak}
-const logo='<b>GANGSTA<br><i>Professor</i></b>'
+const version='1.2.0'
+const logo='<b>GANGSTA<br><i>Professor</i><span class="version">v'+version+'</span></b>'
+const gear='<button class="gear" aria-label="Einstellungen" title="Einstellungen" onclick="openSettings()">⚙</button>'
+const modal=$('#settings'),action=$('#installApp'),hint=$('#hint')
+let installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+function openSettings(){
+ $('#buzz').checked=db.buzz!==false
+ $('#confetti').checked=db.confetti!==false
+ installation()
+ modal.showModal()
+}
+function installation(msg=''){
+ action.disabled=installed
+ action.textContent=installed?'✓ App installiert':'App installieren'
+ hint.textContent=installed?'Gangsta Professor ist auf diesem Gerät installiert.':msg
+}
+function manual(){
+ let ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ return ios?'Öffne „Teilen“ und wähle „Zum Home-Bildschirm“. Bestätige mit „Hinzufügen“.':/Android/.test(navigator.userAgent)?'Öffne in Chrome oben rechts ⋮ → Zum Startbildschirm hinzufügen → Installieren.':'Öffne in Chrome oben rechts ⋮ → Streamen, speichern und teilen → Seite als App installieren…'
+}
+action.onclick=async()=>{
+ if(installed)return
+ if(!install)return installation(manual())
+ let event=install
+ install=null
+ action.disabled=true
+ try{
+  await event.prompt()
+  let answer=await event.userChoice
+  installation(answer.outcome==='accepted'?'Installation wird vorbereitet …':'Installation abgebrochen. '+manual())
+ }catch{installation(manual())}
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;installed=false;installation('Du kannst die App jetzt direkt installieren.')})
+addEventListener('appinstalled',()=>{installed=true;install=null;installation()})
+$('#build').textContent='Gangsta Professor · v'+version
 function setup(){document.body.className=''
 
 screen='setup'
-root.innerHTML=`<header>${logo}<span class="pill">1 × 1 CLUB</span></header><h1>Wer rockt das Labor?</h1><div class="sub">Wähle deine Figur und gib ihr einen Namen.</div><article class="stage">${avatar(choice)}</article>
+root.innerHTML=`<header>${logo}<button class="settingsLabel" onclick="openSettings()">⚙ Einstellungen</button></header><h1>Wer rockt das Labor?</h1><div class="sub">Wähle deine Figur und gib ihr einen Namen.</div><article class="stage">${avatar(choice)}</article>
 ${choices(i=>"draft=$('input').value;choice="+i+";setup()")}
 <form onsubmit="create(event)"><p><label>Name im Labor<input maxlength="18" placeholder="z. B. Dr. Krawall" value="${safe(draft)}"></label></p>
 <button class="primary">Ab ins Labor →</button></form><div class="center sub">6 Minuten · ½ Mal · ½ Geteilt</div>${P?'<button onclick="show()">Zurück</button>':''}`
@@ -130,7 +186,7 @@ db.id=db.list.push(P)-1;save();show()}
 const jokes=['Mein Taschenrechner hat heute frei.','Ich hab Pi bestellt. Wo ist der Kuchen?','Warum ist die 6 nervös? Sie steht vor der 7.','Geteilt macht doppelt Spaß. Außer bei Pommes.','Ich trage die 1. Sie ist zum Glück leicht.','Mathe ist mein zweites Frühstück.','Mein Labor riecht nach Erfolg. Und Käse.','Achtung, frisch dividiert!']
 function show(page='Labor',info=''){
 screen=page;document.body.className='';preview=null
-root.innerHTML=`<header>${logo}<div style="display:flex;gap:6px"><span class="pill" title="Tage in Folge">🔥 ${streak()}</span><span class="pill">${coin} ${P.money}</span></div></header>
+root.innerHTML=`<header>${logo}<div style="display:flex;gap:6px"><span class="pill" title="Tage in Folge">🔥 ${streak()}</span><span class="pill">${coin} ${P.money}</span></div>${gear}</header>
 <nav>${['Labor','Boutique','Bilanz','Profile'].map(x=>`<button class="${x===page?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}</nav><section></section>`
 let a=$('section')
 if(page==='Labor'){
@@ -140,7 +196,7 @@ a.innerHTML=`<div class="center"><small>${title(P.n)}</small><h1>${safe(P.name)}
 <button class="primary" onclick="start()">▶ Runde starten · 6:00</button>
 <div class="center sub">50 % Mal · 50 % Geteilt · 1 bis 9</div>
 <article><div class="row"><b>🔥 Tagesziel</b><span style="text-align:right">${P.last===day()?'Geschafft ✓':'+20 '+coin}</span></div><p>${P.last===day()?'Morgen geht deine Serie weiter!':'Spiele eine Runde bis zum Ende.'}</p><small>+2 pro Treffer · +10 pro Runde · +5 für jede Fünferserie</small></article>
-${install?'<button onclick="install.prompt()">App installieren</button>':''}`
+`
 }else if(page==='Boutique'){document.body.className='store';a.innerHTML='<div id="look"></div><div class="grid"></div>';shop(null,info)}
 else if(page==='Bilanz'){
 a.innerHTML=`<h1>Deine Bilanz</h1><article>🔥 ${streak()} Tage in Folge<p>🏆 Rekord pro Runde · ${P.best} richtig</p>🎯 ${P.correct} richtig in ${P.rounds} Runden<p>🧢 ${P.owned.length} von ${goods.length} Extras</p><progress value="${P.correct%50}" max="50"></progress><small>Noch ${50-P.correct%50} Treffer bis Level ${Math.floor(P.correct/50)+2}</small></article><h2>Letzte Runden</h2>${P.history.map(x=>`<article>${x.date} · ${x.ok} von ${x.total} richtig<br><small>Mal ${x.mul} · Geteilt ${x.total-x.mul} · +${x.reward} Münzen</small></article>`).join('')||'Deine erste Runde wartet!' }`
@@ -164,7 +220,7 @@ function scene(e,mood=''){
 if(e.house==null&&e.car==null)return avatar(P.n,e,mood)
 return `<div class="scene">${e.house!=null?'<div class="house">'+property(e.house)+'</div>':''}${e.car!=null?'<div class="car">'+property(e.car)+'</div>':''}<div class="person">${avatar(P.n,e,mood)}</div></div>`
 }
-function party(){
+function party(){if(db.confetti===false)return
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
 let layer=document.createElement('div');layer.className='party';document.body.append(layer)
 for(let i=0;i<42;i++){
@@ -224,7 +280,7 @@ function press(x){
 if(screen!=='play')return
 if(Date.now()>=r.end)return finish()
 if(r.wait)return
-if(navigator.vibrate)navigator.vibrate(x==='OK'?24:12)
+if(db.buzz!==false&&navigator.vibrate)navigator.vibrate(x==='OK'?24:12)
 if(x==='⌫')r.input=r.input.slice(0,-1)
 else if(x==='OK'){
 if(!r.input)return
@@ -253,8 +309,6 @@ delete P.run;save();screen='end';document.body.className=''
 root.innerHTML=`<div class="center"><h1>${record?'Neuer Rekord! 🏆':'Zeit ist um!'}</h1><article class="stage">${scene(P.wear,r.ok>=5?"laugh":r.ok?"happy":"")}<h2>${r.ok} von ${r.total} richtig</h2>Mal ${r.mulCount} · Geteilt ${r.total-r.mulCount}</article><h2>+${reward} ${coin} · 🔥 ${streak()} Tage</h2>${daily?'Inklusive 20 Münzen Tagesbonus':!r.total?'Beantworte mindestens eine Aufgabe für den Tagesbonus.':''}<button class="primary" onclick="show('Boutique')">Zur Boutique →</button><div class="row"><button onclick="show()">Labor</button><button onclick="start()">Nochmal</button></div>${r.miss.length?'<article>Das üben wir nochmal<p>'+[...new Set(r.miss)].slice(0,6).join('<br>')+'</p></article>':''}</div>`;scrollTo(0,0)}
 addEventListener('keydown',e=>{if(screen!=='play'||e.metaKey||e.ctrlKey||e.altKey)return
 if(/^\d$/.test(e.key)||['Enter','Backspace'].includes(e.key)){e.preventDefault();if(!e.repeat)press(({Enter:'OK',Backspace:'⌫'})[e.key]||e.key)}})
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(screen==='Labor')show()})
-addEventListener('appinstalled',()=>{install=null;if(screen==='Labor')show()})
 document.addEventListener('visibilitychange',tick)
 if(!P)setup();else if(P.run){r=P.run;play()}else show()
 if('serviceWorker'in navigator&&location.protocol!=='file:'){
