@@ -57,9 +57,11 @@ progress{width:100%;accent-color:#6941dd;height:14px}
 .cool svg{animation:lean .5s ease-out}
 @keyframes hop{50%{transform:translateY(-8px) rotate(5deg)}}
 @keyframes lean{50%{transform:rotate(-9deg)}}}
-.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.choices button{font-size:12px}
-.choices svg{height:56px}
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.groupTitle{font-size:13px;margin:10px 0 4px;color:#585176}
+.choices button{font-size:clamp(11px,3.3vw,14px);padding:3px 0;border-radius:13px}
+.choices svg{overflow:hidden;width:100%}
+.choices svg{height:auto;max-height:68px}
 .choices span{display:block;font-size:11px}
 @media(max-height:700px){.store main{padding-top:5px}.store header b{font-size:15px}.store nav button{padding:5px}.store .grid svg{height:86px}#look svg,#look .scene{height:18dvh}.actions{height:49px}.play #face svg{display:block;height:10dvh}.play .pad button{height:clamp(38px,8dvh,58px)}}
 @media(max-height:470px){.store section{display:grid;grid-template-columns:55% 45%;gap:6px}.store .grid{grid-template-columns:1fr;margin:0}.store #look .row button{font-size:11px}.store #look svg,.store #look .scene{height:19dvh}.store #look{font-size:12px}.store .actions button{font-size:12px}}
@@ -97,8 +99,11 @@ const cast=[['Otto','#ffbb89','#fff','#7754d9'],['Ada','#a55e42','#432c43','#ff8
 const goods=[
 ['Boutique-Brille',35,'eyes'],['Goldzahn',50,'tooth'],['Glitzerzahn',80,'tooth'],['Discohose',100,'pants'],['Gangsta-Jacke',150,'coat'],['Schirmmütze',65,'hat'],['Brezelkette',120,'chain'],['Pixelbrille',180,'eyes'],['Flammenhose',240,'pants'],['Froschhut',280,'hat'],['Neonjacke',330,'coat'],['Königskrone',450,'hat'],['Blitzkette',510,'chain'],['Galaxie-Jacke',650,'coat'],['Laserbrille',750,'eyes'],['UFO-Hut',900,'hat'],['Diamanthose',1100,'pants'],['Münzmäntelchen',1400,'coat'],['Professoren-Pokal',1750,'chain'],['Goldener Thronhut',2200,'hat']]
 cast.push(['Mila','#bd7759','#232039','#fbb724'],['Nora','#ffcb97','#ecbf54','#56e6ce'])
-const title=n=>[1,3,4,5].includes(n)?'Professorin':'Professor'
-function choices(action){return '<div class="choices">'+cast.map(([name],i)=>`<button type="button" class="pick ${choice===i?'on':''}" onclick="${action(i)}">${avatar(i)}<span>${title(i)}</span>${name}</button>`).join('')+'</div>'}
+cast.push(['Kofi','#794336','#32243b','#ffbc2f'],['Finn','#ffddbf','#c95429','#40b7ff'],['Kenji','#ebac78','#25263d','#71df78'],['Yasmin','#d19064','#35888a','#ff8994'])
+const title=n=>[1,3,4,5,9].includes(n)?'Professorin':'Professor'
+function choices(action){
+return [[0,6,2,7,8],[1,3,4,5,9]].map((ids,index)=>`<div class="groupTitle">${index?'Professorinnen':'Professoren'}</div><div class="choices">${ids.map(i=>`<button type="button" aria-pressed="${choice===i}" aria-label="${title(i)} ${cast[i][0]}" class="pick ${choice===i?'on':''}" onclick="${action(i)}">${avatar(i).replace('0 0 200 240','17 5 166 155')}${cast[i][0]}</button>`).join('')}</div>`).join('')
+}
 function avatar(n,e={},mood=''){
 let laugh=mood==='laugh',cool=mood==='cool',happy=mood==='happy'
 
@@ -113,17 +118,22 @@ return `<svg aria-hidden="true" viewBox="0 0 200 240" stroke="#262342" stroke-wi
 ${circle(47,174,10,s)+circle(153,174,10,s)}
 <path fill="${c}" d="M78 132L100 187L122 132Z"/><path fill="${coat}" d="M73 135L66 150L80 152L75 160L100 190L125 160L120 152L134 150L127 135L100 176Z"/>
 <path d="M100 178V190M117 169h14" fill="none"/>
+${n===9?'<path fill="#287073" d="M25 151Q36 123 34 85C31 1 165 0 166 84Q163 124 177 150Q141 132 100 164Q65 132 25 151Z"/>':''}
 ${n===4?circle(53,53,28,h)+circle(147,53,28,h)+circle(100,77,59,h):n===5?'<rect x="34" y="46" width="132" height="105" rx="43" fill="'+h+'"/>':''}
 ${n===1?[45,68,99,131,155].map((x,i)=>circle(x,[82,54,47,54,82][i],31,h)).join(''):n===3?circle(143,56,30,h)+circle(58,66,26,h):''}
 ${circle(45,99,13,s)+circle(155,99,13,s)}
-<rect x="46" y="46" width="108" height="96" rx="44"/>
-<path fill="${h}" d="${['M46 94L27 77L39 73L23 52L50 55L45 31L74 43L84 19L103 38L129 22L131 44L169 34L157 60L179 64L154 94L142 69Q103 48 57 70Z','M45 87Q36 49 68 42Q106 14 146 55L155 85Q119 79 105 53Q94 77 45 87Z','M46 90Q24 38 76 41Q113 11 158 40L142 46L164 51L152 88L136 63Q99 81 62 65Z','M46 101Q21 39 91 37Q153 21 161 76L152 103L139 69Q126 73 111 56Q91 76 55 77Z','M45 95Q25 37 97 35Q165 29 154 94L137 72Q115 75 97 52Q84 74 59 72Z','M44 94Q32 37 96 33Q164 32 155 94L138 68Q97 84 77 57L57 75Z'][n]}"/>
+<rect x="46" y="46" width="108" height="96" rx="${n===8?32:n===6?39:44}"/>
+<path fill="${h}" d="${['M46 94L27 77L39 73L23 52L50 55L45 31L74 43L84 19L103 38L129 22L131 44L169 34L157 60L179 64L154 94L142 69Q103 48 57 70Z','M45 87Q36 49 68 42Q106 14 146 55L155 85Q119 79 105 53Q94 77 45 87Z','M46 90Q24 38 76 41Q113 11 158 40L142 46L164 51L152 88L136 63Q99 81 62 65Z','M46 101Q21 39 91 37Q153 21 161 76L152 103L139 69Q126 73 111 56Q91 76 55 77Z','M45 95Q25 37 97 35Q165 29 154 94L137 72Q115 75 97 52Q84 74 59 72Z','M44 94Q32 37 96 33Q164 32 155 94L138 68Q97 84 77 57L57 75Z','M45 87Q30 81 36 66Q19 50 42 39Q38 16 65 23Q77 3 98 18Q119 0 135 23Q165 14 162 44Q183 55 161 75L154 90L142 63Q129 69 117 58Q104 72 88 60Q79 70 58 64Z','M46 96L34 73L43 70Q18 43 63 42L47 20L88 31Q110 11 158 24L142 36Q175 47 153 94L137 60Q121 74 105 63Q84 82 61 64Z','M46 92Q22 52 50 37Q65 19 98 29Q139 13 158 53L155 92L137 68L133 76L109 60L113 72L84 65L56 75Z','M41 100Q19 26 101 19Q176 26 158 107L146 86Q132 56 113 48Q94 66 56 74L51 100Z'][n]}"/>
+${n===9?'<path fill="#42a6a0" d="M42 85Q50 141 109 142L150 136L111 161Q49 151 42 112Z"/><path fill="#54bdb5" d="M155 78Q154 126 78 151L116 157Q174 136 155 78Z"/><circle cx="133" cy="142" r="6" fill="#ffdd61"/>':''}
+${n===6?'<path d="M39 59q-3 -10 8 -11M58 39q6 -13 14 -5M93 41q5 -11 15 -4M136 39q9 -8 12 4" stroke="#755369" fill="none"/>':''}
+${n===7||n===3?'<path stroke="#b26240" stroke-width="4" d="M58 107h1M66 110h1M72 106h1M128 106h1M134 110h1M141 107h1"/>':''}
 <path d="M63 81l13 -3M123 78l13 3" fill="none"/>
 ${laugh||happy?'<path d="M66 98q10 -16 20 0M114 98q10 -16 20 0" fill="none"/>':cool?'<path d="M64 93l21 6M115 99l21 -6" fill="none"/><circle cx="76" cy="99" r="3" fill="#262342"/><circle cx="124" cy="99" r="3" fill="#262342"/>':[76,124].map(x=>circle(x,96,6,'#262342')+circle(x-1,94,1,'white').replace('circle','circle stroke="none"')).join('')}
 <path d="M96 101q-6 8 6 6" fill="none" stroke-width="3"/>
 ${laugh?'<path fill="#492139" d="M77 112Q100 119 123 112Q101 163 77 112Z"/><path fill="#ff748c" stroke="none" d="M90 128Q100 119 111 128Q102 137 90 128"/>':cool?'<path fill="#fff" d="M81 118Q105 119 122 109Q113 133 81 118Z"/>':'<path fill="#fff" d="M79 114Q100 119 121 112Q104 144 79 114Z"/>'}
 ${happy||laugh?'<path stroke="#ec786b" stroke-width="6" d="M59 111h6M135 111h6"/>':''}
 ${d?'<path stroke-width="1" fill="'+(d===1?'gold':'cyan')+'" d="M102 116h10v9h-10Z"/>':''}
+${n===8&&g==null?'<g fill="none" stroke="#176074" stroke-width="4"><rect x="53" y="82" width="40" height="27" rx="8"/><rect x="107" y="82" width="40" height="27" rx="8"/><path d="M93 93h14M46 91h7M147 91h7"/></g>':''}
 ${g===7?'<path fill="#242342" d="M50 86H150V98H143V106H115V99H108V93H92V99H85V106H57V98H50Z"/><path stroke="white" d="M62 91l7 7M73 91l5 5M115 91l7 7"/>':g===14?'<rect x="48" y="84" width="104" height="23" rx="10" fill="#e64895"/><path stroke="#fff" d="M60 94h80"/>':g===0?circle(75,95,20,'#633ab8')+circle(125,95,20,'#633ab8')+'<path d="M95 92h10"/><path stroke="white" d="M65 94l9 -9M115 94l9 -9"/>':''}
 ${k?'<path stroke="#fbb61b" stroke-width="6" fill="none" d="M70 137Q100 194 130 137"/>':''}
 <g stroke="none" text-anchor="middle" font-size="24">
@@ -137,7 +147,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('Sp
 const safe=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 function day(){let a=new Date;return Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())/86400000}
 function streak(){return day()-P.last>1?0:P.streak}
-const version='1.2.0'
+const version='1.3.0'
 const logo='<b>GANGSTA<br><i>Professor</i><span class="version">v'+version+'</span></b>'
 const gear='<button class="gear" aria-label="Einstellungen" title="Einstellungen" onclick="openSettings()">⚙</button>'
 const modal=$('#settings'),action=$('#installApp'),hint=$('#hint')
