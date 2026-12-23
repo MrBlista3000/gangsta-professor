@@ -87,7 +87,19 @@ dialog button:disabled{background:#72edd1;color:#242342}
 @media(max-width:360px){header .pill{font-size:13px;padding:4px 5px}header b{font-size:16px}}
 .city{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 2px;text-align:center;margin:14px 0;font-size:10px}
 .city span{display:block;font-size:26px}.locked{filter:grayscale(1);opacity:.55}
-#sound{padding:7px}
+
+.pad[hidden],#easy[hidden]{display:none}
+#easy{text-align:center}
+#cheer{min-height:120px;display:grid;align-content:center;background:#ffdf60;padding:11px 6px;border:2px solid;border-radius:20px;margin:12px 0 15px;box-shadow:0 4px #242342}
+#cheer strong{display:block;font-size:clamp(20px,6vw,27px);line-height:1.12;letter-spacing:-.7px}
+#cheer span{font-size:15px;display:block;margin-top:6px}
+#options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#options button{font-size:clamp(32px,10vw,46px);height:clamp(68px,14dvh,126px);padding:0}
+#options .correct{background:#72edd1}
+#options .miss{background:#ffd2d4}
+#options button:disabled{opacity:1;color:#242342}
+@media(prefers-reduced-motion:no-preference){#cheer.pop{animation:yay .55s ease-out}@keyframes yay{0%{transform:scale(.75) rotate(-4deg)}65%{transform:scale(1.035) rotate(1deg)}100%{transform:none}}}
+@media(max-height:590px){#cheer{padding:6px;margin:8px 0 12px}#cheer span{font-size:13px}}
 .play main{padding-top:8px;padding-bottom:5px}
 .play article{position:relative;overflow:hidden}
 .arena{display:flex;align-items:center;gap:8px;height:clamp(94px,19dvh,160px);position:relative}
@@ -120,7 +132,7 @@ dialog button:disabled{background:#72edd1;color:#242342}
 <div class="row"><h2 id="settingsTitle">Einstellungen</h2><button class="gear" aria-label="Schließen" onclick="modal.close()">×</button></div>
 <button class="primary" id="installApp">App installieren</button>
 <p role="status" id="hint"></p>
-<label>Sprüche vorlesen<input type="checkbox" id="voice" onchange="db.voice=this.checked;save()"></label><label>Tastenvibration<input type="checkbox" id="buzz" onchange="db.buzz=this.checked;save()"></label>
+<label>Tastenvibration<input type="checkbox" id="buzz" onchange="db.buzz=this.checked;save()"></label>
 <label>Konfetti<input type="checkbox" id="confetti" onchange="db.confetti=this.checked;save()"></label>
 <small id="build"></small>
 </dialog><script>
@@ -177,13 +189,13 @@ function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('Sp
 const safe=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 function day(){let a=new Date;return Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())/86400000}
 function streak(){return day()-P.last>1?0:P.streak}
-const version='2.0.0'
+const version='2.1.0'
 const logo='<b>GANGSTA<br><i>Professor</i><span class="version">v'+version+'</span></b>'
 const gear='<button class="gear" aria-label="Einstellungen" title="Einstellungen" onclick="openSettings()">⚙</button>'
 const modal=$('#settings'),action=$('#installApp'),hint=$('#hint')
 let installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 function openSettings(){
- $('#voice').checked=db.voice!==false;$('#buzz').checked=db.buzz!==false
+ $('#buzz').checked=db.buzz!==false
  $('#confetti').checked=db.confetti!==false
  installation()
  modal.showModal()
@@ -234,7 +246,7 @@ let level=Math.floor(P.correct/50)
 a.innerHTML=`<div class="center"><small>${title(P.n)}</small><h1>${safe(P.name)}</h1><small>Level ${level+1} · ${['Kreidekind','Zahlenzähmer','Rechenrebell','Formelfuchs','Mathe-Mogul','Laborlegende'][Math.min(5,Math.floor(level/3))]}</small></div>
 <article class="stage">${scene(P.wear,P.rounds%2?"cool":"")}<b>„${jokes[P.rounds%jokes.length]}“</b></article>
 <button class="primary" onclick="start()">▶ Abenteuer starten · 6:00</button>
-<div class="center sub">6 Missionen · 50 % Mal · 50 % Geteilt</div>
+<div class="center sub">4 Minuten eintippen · 2 Minuten auswählen<br>50 % Mal · 50 % Geteilt</div>
 ${town()}
 <article><div class="row"><b>🔥 Tagesziel</b><span style="text-align:right">${P.last===day()?'Geschafft ✓':'+20 '+coin}</span></div><p>${P.last===day()?'Morgen geht deine Serie weiter!':'Spiele eine Runde bis zum Ende.'}</p><small>Ab 2 Münzen pro Treffer · +10 pro Runde · +5 für jede Fünferserie</small></article>
 `
@@ -302,7 +314,7 @@ let mul=r.queue.pop(),pool=P.weak.filter(x=>x.mul===mul&&x.q!==r.q)
 let a,b,q
 do{a=rand();b=rand();q=mul?a+' × '+b:a*b+' ÷ '+b}while(q===r.q)
 let task=pool.length&&Math.random()<.3?pool[Math.floor(Math.random()*pool.length)]:{q,mul,result:mul?a*b:a}
-Object.assign(r,task,{input:'',wait:0});save();paint()
+Object.assign(r,task,{input:'',wait:0,options:null});save();paint()
 }
 const districts=[[0,'🛏️','WG-Zimmer'],[50,'🏠','Erste Wohnung'],[120,'🐶','Hundewiese'],[240,'🏎️','Garage'],[400,'🏙️','Penthouse'],[650,'🏊','Pool'],[900,'🏡','Luxusvilla'],[1250,'🚁','Heliport'],[1800,'🏝️','Privatinsel'],[2500,'🚀','Raketenbasis']]
 function town(){
@@ -312,14 +324,6 @@ function town(){
 const bosses=[['Professor Minus','🥸'],['Graf Zahlendreher','🧛'],['Mathe-Mafia','🕵️'],['Rechenroboter','🤖'],['Baron Bruch','🧐'],['Mathe-Huhn','🐔']]
 const stages=['Aufwärmen','Münzregen','Verfolgungsjagd','Schatztruhe','Bosskampf','Finale']
 const colors=['#bbf6e8','#ffe990','#bfe6ff','#ffd5ad','#e3d3ff','#ffc9d8']
-function talk(line){
- if(db.voice===false||!window.speechSynthesis||document.hidden)return
- try{let u=new SpeechSynthesisUtterance(line);u.lang='de-DE';u.rate=1.08;u.pitch=title(P.n)==='Professorin'?1.15:.94;u.volume=.77
- let voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith('de'))
- if(voice)u.voice=voice
- speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}
-}
-function mute(){db.voice=db.voice===false;save();if(!db.voice)window.speechSynthesis?.cancel();else talk('Ton an!');$('#sound').textContent=db.voice?'🔊':'🔇'}
 function phase(){return Math.max(0,Math.min(5,Math.floor((Date.now()-r.end+360000)/60000)))}
 function prepare(){
  if(!r.hits){
@@ -333,6 +337,13 @@ function draw(){
  let state=[n,h,r.combo,gold,disco,r.alien,left<=10?left:0,r.wheel].join('/')
  if(state===r.drawn)return
  r.drawn=state
+ if(n>=4){
+ let tag=n===5?'final':left>112?'yay':'easy'
+ if($('#cheer').dataset.tag!==tag){
+ $('#cheer').dataset.tag=tag
+ $('#cheer').innerHTML=tag==='yay'?'<strong>🎉 Yeah!<br>Vier Minuten geschafft!</strong><span>Noch zwei Minuten – tipp einfach das richtige Ergebnis an.</span>':tag==='easy'?'<strong>✨ Weiter so!<br>Du hast die Wahl.</strong><span>Tippe auf das richtige Ergebnis.</span>':'<strong>🏁 Letzte Minute!<br>Du bist fast da!</strong><span>Tippe auf das richtige Ergebnis.</span>'
+ }
+ }
  let [name,boss]=bosses[r.enemy],goal=[5,0,8,6,8,0][n],pct=Math.min(100,h*100/goal)||0
  let titleText=[h>=5?'Warm gelaufen!':'Schaffst du 5 Treffer?','Doppelte Münzen!',h>=8?'Ziel erreicht! +12':'8 Treffer bis ins Ziel',h>=6?'Schatz gefunden! +20':'6 Treffer öffnen die Truhe',h>=8?'Besiegt! +25':name,left<=10?'Noch '+left+' Sekunden!':'Dreifache Münzen!'][n]
  let icon=['⚡','💰','🏁',h>=6?'🎁':'🔒',h>=8?'😵':boss,'🔥'][n]
@@ -346,20 +357,17 @@ function draw(){
  react(r.combo>=15?'laugh':r.combo>=5?'cool':r.combo?'happy':'')
 }
 function adventure(){
- let n=phase(),h=++r.hits[n],bonus=0,msg='',line=''
+ let n=phase(),h=++r.hits[n],bonus=0,msg=''
  if(r.total-1===r.goldAt){bonus+=18;msg='🌟 20 Münzen!';r.goldAt=r.total+8+Math.floor(Math.random()*9)}
  else bonus+=n===1?2:n===5?4:0
  if(r.combo>=20&&r.total-1!==r.goldAt)bonus+=2
- if(r.alien&&!--r.alien){bonus+=8;msg='👖 Hose zurück!';line='Endlich wieder mit Hose!'}
- if(r.ok===r.alienAt){r.alien=3;line='Hilfe! Die klauen meine Hose!'}
- if(n===2&&h===8){bonus+=12;msg='🏁 Im Ziel!';line='Schneller als mein Sportwagen!'}
- if(n===3&&h===6){bonus+=20;msg='🎁 Truhe offen!';line='Schatz gefunden!'}
- if(n===4&&h===8){bonus+=25;msg='🏆 Boss besiegt!';line='Der hat sich verrechnet!'}
+ if(r.alien&&!--r.alien){bonus+=8;msg='👖 Hose zurück!'}
+ if(r.ok===r.alienAt){r.alien=3}
+ if(n===2&&h===8){bonus+=12;msg='🏁 Im Ziel!'}
+ if(n===3&&h===6){bonus+=20;msg='🎁 Truhe offen!'}
+ if(n===4&&h===8){bonus+=25;msg='🏆 Boss besiegt!'}
  if(r.combo===10&&!r.wheel){r.wheel=5*(1+Math.floor(Math.random()*4));bonus+=r.wheel;msg='🎡 Glücksrad!';$('#wheel').hidden=false;$('#wheel').innerHTML='<span>🎡</span> +'+r.wheel;setTimeout(()=>{if($('#wheel'))$('#wheel').hidden=true},2000)}
- if([5,10,15,20].includes(r.combo))line=line||[ 'Meine Goldzähne wackeln!', 'Mathe ist mein Cardio!', 'Bist du ein Taschenrechner?', 'Gangsta Modus aktiviert!' ][r.combo/5-1]
- else if(r.combo>20&&r.combo%10===0)line=r.combo+' am Stück! Ich kündige!'
  if(r.combo===20&&!msg)r.msg='👑 Gangsta Mode! Ab 2 Münzen pro Treffer'
- if(line&&Date.now()-(r.spoken||0)>6500){talk(line);r.spoken=Date.now()}
  r.bonus+=bonus;r.extra+=bonus
  if(msg){if(r.combo!==3&&r.combo%5!==0)party();r.msg=msg.startsWith('🌟')?msg:msg+' +'+bonus}
 }
@@ -372,23 +380,54 @@ function mystery(){
  return '🎁 Neu im Schrank · '+goods[id][0]
 }
 function start(){P.run=r={end:Date.now()+360000,ok:0,total:0,mulCount:0,combo:0,bonus:0,queue:[],miss:[],msg:'Los geht’s!'};next();play()}
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function relax(){
+ if(phase()<4)return
+ let first=!r.relaxed,box=$('#easy')
+ $('.pad').hidden=true;box.hidden=false
+ if(first){
+  r.relaxed=true
+  if(!r.wait)r.input=''
+  if(!r.wait)r.msg='Jetzt wird’s leichter!'
+  party();$('#cheer').classList.add('pop')
+ }
+ if(!r.options){
+  let values=Array.from({length:9},(_,i)=>i+1)
+  if(r.mul)values=[...new Set(values.flatMap(x=>values.map(y=>x*y)))]
+  let pool=values.filter(x=>x!==r.result).sort((a,b)=>Math.abs(a-r.result)-Math.abs(b-r.result)).slice(0,8)
+  r.options=shuffle([r.result,...shuffle(pool).slice(0,2)])
+  save()
+ }
+ $('#options').innerHTML=r.options.map((v,i)=>`<button onclick="chooseResult(${i})" ${r.wait?'disabled':''} class="${r.wait?(v===r.result?'correct':v===+r.input?'miss':''):''}">${v}</button>`).join('')
+ if(first)react('laugh')
+}
+function chooseResult(i){
+ if(screen!=='play'||r.wait||!r.options||phase()<4||Date.now()<r.unlock)return
+ r.unlock=Date.now()+320
+ r.input=String(r.options[i]);press('OK',true)
+}
 function play(){
 prepare();r.drawn='';screen='play';document.body.className='play'
-root.innerHTML=`<header><b id="time"></b><span id="score"></span><button aria-label="Stimme umschalten" id="sound" onclick="mute()">${db.voice===false?'🔇':'🔊'}</button><button onclick="leave()">Beenden</button></header><progress max="360000"></progress>
+root.innerHTML=`<header><b id="time"></b><span id="score"></span><button onclick="leave()">Beenden</button></header><progress max="360000"></progress>
 <article class="center" style="background:#bbf6e8"><div class="arena"><div id="face"></div><div id="mission"></div><b id="wheel" hidden></b></div><div id="problem"></div><div id="msg" aria-live="polite"></div></article>
+<div id="easy" hidden><div id="cheer" role="status"><strong>🎉 Yeah!<br>Vier Minuten geschafft!</strong><span>Noch zwei Minuten – tipp einfach das richtige Ergebnis an.</span></div><div id="options"></div></div>
 <div class="pad">${['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(x=>`<button class="${x==='OK'?'yellow':x==='⌫'?'mint':''}" onclick="press('${x}')">${x}</button>`).join('')}</div>`
 paint();clearInterval(clock);clock=setInterval(tick,100);tick();scrollTo(0,0)}
 function paint(){if(screen!=='play')return
-draw();$('#problem').innerHTML=r.q+' = <span id="answer">'+(r.input||'?')+'</span>'
+draw();relax();$('#problem').innerHTML=r.q+' = <span id="answer">'+(r.relaxed&&r.wait?r.result:r.input||'?')+'</span>'
 $('#score').innerHTML='✓ '+r.ok+' · '+coin+' '+(r.ok*2+r.bonus)
-$('#msg').textContent=r.msg;$('#msg').style.color=r.wait?'#922137':'#242342'}
+$('#msg').textContent=r.msg;$('#msg').style.color=r.wait&&!r.good?'#922137':'#242342'}
 function tick(){if(screen!=='play')return;let left=r.end-Date.now();if(left<=0)return finish()
-draw();let seconds=Math.ceil(left/1000);$('#time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');$('progress').value=left
-if(r.wait&&Date.now()>=r.wait){r.msg='Weiter geht’s!';next()}}
-function press(x){
+if(left<=120000&&!r.relaxed)paint();else draw();let seconds=Math.ceil(left/1000);$('#time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');$('progress').value=left
+if(r.wait&&Date.now()>=r.wait){if(!r.good)r.msg='Weiter geht’s!';r.good=false;next()}}
+function press(x,selected=false){
 if(screen!=='play')return
 if(Date.now()>=r.end)return finish()
 if(r.wait)return
+if(phase()>=4&&!selected){paint();return}
 if(db.buzz!==false&&navigator.vibrate)navigator.vibrate(x==='OK'?24:12)
 if(x==='⌫')r.input=r.input.slice(0,-1)
 else if(x==='OK'){
@@ -401,7 +440,7 @@ let celebrate=r.combo===3||r.combo%5===0
 react(celebrate?'laugh':r.combo%2===0?'cool':'happy')
 if(celebrate)party()
 if(r.combo%5===0)r.bonus+=5
-r.msg=r.combo%5===0?r.combo+' am Stück! +5 Bonus 🪩':['Volltreffer!','Zack, sitzt!','Stark!','Mathe-Magie!','Sauber!','Bäm!'][r.ok%6];adventure();return next()
+r.msg=r.combo%5===0?r.combo+' am Stück! +5 Bonus 🪩':['Volltreffer!','Zack, sitzt!','Stark!','Mathe-Magie!','Sauber!','Bäm!'][r.ok%6];adventure();if(selected){r.wait=Date.now()+450;r.good=true;save();paint();return}return next()
 }
 P.weak.unshift({q:r.q,mul:r.mul,result:r.result});P.weak.length=Math.min(24,P.weak.length)
 if(r.total-1===r.goldAt)r.goldAt=r.total+7;r.miss.unshift(r.q+' = '+r.result);r.combo=0;react('');r.msg='Fast! '+r.miss[0];r.wait=Date.now()+1700
@@ -417,7 +456,7 @@ P.money+=reward;P.rounds++;P.best=Math.max(P.best,r.ok);P.correct+=r.ok
 P.history.unshift({date:new Date().toLocaleDateString('de-DE'),ok:r.ok,total:r.total,mul:r.mulCount,reward});P.history=P.history.slice(0,10)
 delete P.run;save();screen='end';document.body.className=''
 root.innerHTML=`<div class="center"><h1>${record?'Neuer Rekord! 🏆':'Zeit ist um!'}</h1><article class="stage">${scene(P.wear,r.ok>=5?"laugh":r.ok?"happy":"")}<h2>${r.ok} von ${r.total} richtig</h2>Mal ${r.mulCount} · Geteilt ${r.total-r.mulCount}</article><h2>+${reward} ${coin} · 🔥 ${streak()} Tage</h2>${daily?'Inklusive 20 Münzen Tagesbonus':!r.total?'Beantworte mindestens eine Aufgabe für den Tagesbonus.':''}<article><b>Deine sechs Minuten</b><div style="font-size:14px">${stages.map((x,i)=>`<div class="row"><span>${x}</span><b>${r.hits[i]} ✓</b></div>`).join('')}</div><p>Davon ${r.extra} Bonusmünzen aus Missionen</p>${prize}${unlock?'<p>Neu in der Stadt · '+unlock+'</p>':''}</article><button class="primary" onclick="show('Boutique')">Zur Boutique →</button><div class="row"><button onclick="show()">Labor</button><button onclick="start()">Nochmal</button></div>${r.miss.length?'<article>Das üben wir nochmal<p>'+[...new Set(r.miss)].slice(0,6).join('<br>')+'</p></article>':''}</div>`;scrollTo(0,0)}
-addEventListener('keydown',e=>{if(screen!=='play'||e.metaKey||e.ctrlKey||e.altKey)return
+addEventListener('keydown',e=>{if(screen!=='play'||phase()>=4||e.metaKey||e.ctrlKey||e.altKey)return
 if(/^\d$/.test(e.key)||['Enter','Backspace'].includes(e.key)){e.preventDefault();if(!e.repeat)press(({Enter:'OK',Backspace:'⌫'})[e.key]||e.key)}})
 document.addEventListener('visibilitychange',tick)
 if(!P)setup();else if(P.run){r=P.run;play()}else show()
